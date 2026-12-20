@@ -22,7 +22,7 @@ export const DATA = {
   sourceCodeUrl: "https://github.com/MindMidas/mywebsite",
   cvUrl: "/PaulMancion_Resume_FullStack.pdf",
   cvOptions: [
-    { label: "FullStack", href: "/PaulMancion_Resume_FullStack.pdf" },
+    { label: "SWE", href: "/PaulMancion_Resume_FullStack.pdf" },
     { label: "AI", href: "/PaulMancion_Resume_AI.pdf" },
     { label: "Quant" },
   ],

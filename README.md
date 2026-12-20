@@ -88,6 +88,22 @@ Run the activity data checks with Node 22.18+:
 node --test tests/github-activity.test.mjs
 ```
 
+## Updating resumes
+
+The private resume repository is the source of truth for the website's SWE and
+AI PDFs. With Python 3 installed and the GitHub CLI authenticated to an account
+that can read the private repository, run:
+
+```bash
+bash scripts/sync-resumes.sh OWNER/REPOSITORY
+pnpm build
+```
+
+Review the two updated PDFs in `public/` before publishing. The script downloads
+the PDFs from the same source revision and retains their existing public URLs;
+Word documents and repository credentials are never copied to the website.
+Commit the updated PDFs to publish them through the existing Pages workflow.
+
 ---
 
 # **License**
