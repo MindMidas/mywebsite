@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
-import { motion, type MotionValue, useMotionValue, useSpring, useTransform } from "motion/react";
-import { createContext, useContext, useRef, type ReactNode } from "react";
+import { useReducedMotion } from "motion/react";
+import { useRef, type PointerEvent, type ReactNode } from "react";
 
 interface DockProps {
   className?: string;
@@ -11,79 +11,77 @@ interface DockProps {
 
 interface DockIconProps {
   className?: string;
-  children?: ReactNode;
+  children: ReactNode;
+  label?: string;
 }
 
-const DEFAULT_MAGNIFICATION = 60;
-const DEFAULT_DISTANCE = 100;
 const BASE_SIZE = 40;
-const BASE_ICON_SIZE = 20;
-const ICON_SIZE_RATIO = 0.5;
-const SPRING = { mass: 0.1, stiffness: 150, damping: 12 };
 
-interface DockContextValue {
-  mouseX: MotionValue<number>;
-  magnification: number;
-  distance: number;
-}
-
-const DockContext = createContext<DockContextValue | null>(null);
-
-const Dock = ({ className, children, magnification = DEFAULT_MAGNIFICATION, distance = DEFAULT_DISTANCE }: DockProps) => {
-  const mouseX = useMotionValue(Infinity);
-
-  return (
-    <DockContext.Provider value={{ mouseX, magnification, distance }}>
-      <motion.div
-        onMouseMove={(e) => mouseX.set(e.pageX)}
-        onMouseLeave={() => mouseX.set(Infinity)}
-        className={cn("mx-auto w-max h-full flex items-end justify-center overflow-visible rounded-full border", className)}
-      >
-        {children}
-      </motion.div>
-    </DockContext.Provider>
-  );
-};
-
-const DockIcon = ({ className, children }: DockIconProps) => {
+function Dock({ className, children, magnification = 62, distance = 110 }: DockProps) {
   const ref = useRef<HTMLDivElement>(null);
-  const context = useContext(DockContext);
+  const reduced = useReducedMotion();
 
-  if (!context) {
-    throw new Error("DockIcon must be used within a Dock component");
+  function update(pointerX: number) {
+    const dock = ref.current;
+    if (!dock) return;
+    const items = Array.from(dock.querySelectorAll<HTMLElement>(":scope > [data-dock-item]"));
+    const bounds = dock.getBoundingClientRect();
+
+    // offsetLeft ignores transforms, so the wave always follows the resting slots.
+    const growth = items.map((item) => {
+      if (reduced || item.dataset.dockItem !== "icon") return 0;
+      const center = bounds.left + dock.clientLeft + item.offsetLeft + BASE_SIZE / 2;
+      const t = Math.min(1, Math.abs(pointerX - center) / distance);
+      return Math.max(0, magnification - BASE_SIZE) * (1 + Math.cos(Math.PI * t)) / 2;
+    });
+    const total = growth.reduce((sum, value) => sum + value, 0);
+    const room = Math.max(0, document.documentElement.clientWidth - bounds.width - 16);
+    const factor = total ? Math.min(1, room / total) : 1;
+    let shift = -total * factor / 2;
+    dock.style.setProperty("--dock-edge", shift + "px");
+    items.forEach((item, index) => {
+      const extra = growth[index] * factor;
+      item.style.setProperty("--dock-shift", shift + extra / 2 + "px");
+      item.style.setProperty("--dock-scale", String(1 + extra / BASE_SIZE));
+      item.style.setProperty("--dock-rise", extra + "px");
+      shift += extra;
+    });
   }
 
-  const { mouseX, magnification, distance } = context;
-
-  const distanceCalc = useTransform(mouseX, (val: number) => {
-    const bounds = ref.current?.getBoundingClientRect() ?? { x: 0, width: 0 };
-    return val - bounds.x - bounds.width / 2;
-  });
-
-  const containerSize = useSpring(
-    useTransform(distanceCalc, [-distance, 0, distance], [BASE_SIZE, magnification, BASE_SIZE]),
-    SPRING
-  );
-  const iconSize = useSpring(
-    useTransform(distanceCalc, [-distance, 0, distance], [BASE_ICON_SIZE, magnification * ICON_SIZE_RATIO, BASE_ICON_SIZE]),
-    SPRING
-  );
+  function track(event: PointerEvent<HTMLDivElement>) {
+    if (event.pointerType === "touch" || (event.target as Element).closest("[data-dock-menu]")) return;
+    update(event.clientX);
+  }
 
   return (
-    <motion.div
+    <div
       ref={ref}
-      style={{ width: containerSize, height: containerSize }}
-      className={cn("relative flex aspect-square items-center justify-center rounded-full shrink-0", className)}
+      data-dock=""
+      onPointerMove={track}
+      onPointerLeave={() => update(Infinity)}
+      onPointerCancel={() => update(Infinity)}
+      className={cn("relative isolate mx-auto flex w-max items-end justify-center rounded-full", className)}
     >
-      <motion.div
-        style={{ width: iconSize, height: iconSize }}
-        className="flex items-center justify-center"
-      >
-        {children}
-      </motion.div>
-    </motion.div>
+      <div aria-hidden className="dock-surface absolute inset-y-0 -z-10 rounded-full border bg-card/90 shadow-[0_0_10px_3px] shadow-primary/5 backdrop-blur-3xl" />
+      {children}
+    </div>
   );
-};
+}
+
+function DockIcon({ className, children, label }: DockIconProps) {
+  return (
+    <span className="group/dock relative flex" style={{ width: BASE_SIZE, height: BASE_SIZE }}>
+      <span className={cn("dock-face relative flex size-full origin-bottom items-center justify-center rounded-full", className)}>
+        <span className="flex size-1/2 items-center justify-center">{children}</span>
+      </span>
+      {label && (
+        <span aria-hidden className="dock-label pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap rounded-xl bg-primary px-4 py-2 text-sm font-normal text-primary-foreground opacity-0 shadow-lg group-hover/dock:opacity-100">
+          {label}
+        </span>
+      )}
+    </span>
+  );
+}
 
 export { Dock, DockIcon };
 export type { DockProps, DockIconProps };

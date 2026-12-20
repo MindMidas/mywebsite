@@ -1,21 +1,12 @@
 import { Dock, DockIcon } from "@/components/magicui/dock";
 import { ModeToggle } from "@/components/mode-toggle";
 import { Separator } from "@/components/ui/separator";
-import {
-  Tooltip,
-  TooltipArrow,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { DATA } from "@/data/resume";
 import { ArrowUpRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 const dockIconClassName =
-  "rounded-3xl cursor-pointer size-full bg-background p-0 text-foreground hover:text-foreground hover:bg-muted backdrop-blur-3xl border border-border transition-colors";
-
-const tooltipClassName =
-  "rounded-xl bg-primary text-primary-foreground px-4 py-2 text-sm shadow-[0_10px_40px_-10px_rgba(0,0,0,0.3)] dark:shadow-[0_10px_40px_-10px_rgba(0,0,0,0.5)]";
+  "rounded-full cursor-pointer size-full bg-background p-0 text-foreground hover:text-foreground hover:bg-muted border border-border";
 
 function PjmLogo() {
   return (
@@ -41,15 +32,6 @@ function PjmLogo() {
         fill="currentColor"
       />
     </svg>
-  );
-}
-
-function TooltipLabel({ label }: { label: string }) {
-  return (
-    <TooltipContent side="top" sideOffset={8} className={tooltipClassName}>
-      <p>{label}</p>
-      <TooltipArrow className="fill-primary" />
-    </TooltipContent>
   );
 }
 
@@ -84,11 +66,12 @@ function CvMenu() {
   const cvButton = (
     <button
       type="button"
+      className="block"
       onClick={() => setOpen((current) => !current)}
       aria-label="Choose CV"
       aria-expanded={open}
     >
-      <DockIcon className={`${dockIconClassName} group`}>
+      <DockIcon label={open ? undefined : "CV"} className={`${dockIconClassName} group`}>
         <span className="relative flex size-full items-center justify-center text-xs font-semibold tracking-wide">
           <span className="transition-opacity group-hover:opacity-0">CV</span>
           <ArrowUpRight
@@ -101,18 +84,11 @@ function CvMenu() {
   );
 
   return (
-    <div ref={menuRef} className="relative">
-      {open ? (
-        cvButton
-      ) : (
-        <Tooltip>
-          <TooltipTrigger asChild>{cvButton}</TooltipTrigger>
-          <TooltipLabel label="CV" />
-        </Tooltip>
-      )}
+    <div ref={menuRef} data-dock-item="icon" className="relative flex items-end">
+      {cvButton}
 
       {open ? (
-        <div className="absolute bottom-[calc(100%+0.75rem)] left-1/2 z-50 w-44 -translate-x-1/2 rounded-2xl border border-border bg-card/95 p-2 text-card-foreground shadow-[0_16px_45px_-18px_rgba(0,0,0,0.45)] backdrop-blur-3xl dark:shadow-[0_16px_45px_-18px_rgba(0,0,0,0.85)]">
+        <div data-dock-menu className="absolute bottom-[calc(100%+2rem)] left-1/2 z-50 w-44 -translate-x-1/2 rounded-2xl border border-border bg-card/95 p-2 text-card-foreground shadow-[0_16px_45px_-18px_rgba(0,0,0,0.45)] backdrop-blur-3xl dark:shadow-[0_16px_45px_-18px_rgba(0,0,0,0.85)]">
           <div className="flex flex-col gap-1">
             {DATA.cvOptions.map((option) =>
               option.href ? (
@@ -157,9 +133,10 @@ export default function Navbar() {
 
   return (
     <div className="fixed inset-x-0 bottom-4 sm:bottom-6 z-30 flex justify-center">
-      <Dock className="z-50 relative h-14 p-2 w-fit flex gap-2 border bg-card/90 backdrop-blur-3xl shadow-[0_0_10px_3px] shadow-primary/5">
+      <Dock className="z-50 relative h-14 p-2 w-max flex gap-2 border border-transparent">
         <a
           href="/"
+          data-dock-item="fixed"
           onClick={(event) => {
             event.preventDefault();
             window.history.replaceState(
@@ -177,6 +154,7 @@ export default function Navbar() {
 
         <Separator
           orientation="vertical"
+          data-dock-item="fixed"
           className="h-2/3 m-auto w-px bg-border"
         />
 
@@ -184,21 +162,18 @@ export default function Navbar() {
           const IconComponent = social.icon;
 
           return (
-            <Tooltip key={name}>
-              <TooltipTrigger asChild>
-                <a
-                  href={social.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label={social.name}
-                >
-                  <DockIcon className={dockIconClassName}>
-                    <IconComponent className="size-full rounded-sm overflow-hidden object-contain" />
-                  </DockIcon>
-                </a>
-              </TooltipTrigger>
-              <TooltipLabel label={social.name} />
-            </Tooltip>
+            <a
+              key={name}
+              href={social.url}
+              data-dock-item="icon"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={social.name}
+            >
+              <DockIcon label={social.name} className={dockIconClassName}>
+                <IconComponent className="size-full rounded-sm overflow-hidden object-contain" />
+              </DockIcon>
+            </a>
           );
         })}
 
@@ -206,17 +181,15 @@ export default function Navbar() {
 
         <Separator
           orientation="vertical"
+          data-dock-item="fixed"
           className="h-2/3 m-auto w-px bg-border"
         />
 
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <DockIcon className="rounded-3xl cursor-pointer size-full bg-background p-0 text-muted-foreground hover:text-foreground hover:bg-muted backdrop-blur-3xl border border-border transition-colors">
-              <ModeToggle className="size-full cursor-pointer" />
-            </DockIcon>
-          </TooltipTrigger>
-          <TooltipLabel label="Theme" />
-        </Tooltip>
+        <div data-dock-item="icon">
+          <DockIcon label="Theme" className={dockIconClassName}>
+            <ModeToggle className="absolute inset-0 size-full cursor-pointer p-[25%]" />
+          </DockIcon>
+        </div>
       </Dock>
     </div>
   );

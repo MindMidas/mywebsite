@@ -1,14 +1,41 @@
-import BlurFade from "@/components/magicui/blur-fade";
 import { ProjectCard } from "@/components/project-card";
 import { Button } from "@/components/ui/button";
 import { DATA } from "@/data/resume";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useState } from "react";
+import { AnimatePresence, motion, useIsPresent, useReducedMotion } from "motion/react";
+import { useState, type ReactNode } from "react";
 
 const PROJECTS_PER_PAGE = 4;
 
+const slideVariants = {
+    enter: (direction: number) => ({ x: direction > 0 ? "100%" : "-100%" }),
+    center: { x: "0%" },
+    exit: (direction: number) => ({ x: direction > 0 ? "-100%" : "100%" }),
+};
+
+function ProjectPage({ direction, children }: { direction: number; children: ReactNode }) {
+    const isPresent = useIsPresent();
+    const reduceMotion = useReducedMotion();
+
+    return (
+        <motion.div
+            custom={direction}
+            variants={slideVariants}
+            initial="enter"
+            animate="center"
+            exit="exit"
+            transition={{ duration: reduceMotion ? 0 : 0.36, ease: [0.4, 0, 0.2, 1] }}
+            inert={!isPresent}
+            aria-hidden={!isPresent}
+            className="col-start-1 row-start-1 grid w-full min-w-0 self-start grid-cols-1 auto-rows-fr gap-2.5 sm:grid-cols-2 sm:gap-3"
+        >
+            {children}
+        </motion.div>
+    );
+}
+
 export default function ProjectsSection() {
-    const [pageIndex, setPageIndex] = useState(0);
+    const [{ pageIndex, direction, sequence }, setPage] = useState({ pageIndex: 0, direction: 1, sequence: 0 });
     const projectCount = DATA.projects.length;
     const pageCount = Math.ceil(projectCount / PROJECTS_PER_PAGE);
     const startIndex = pageIndex * PROJECTS_PER_PAGE;
@@ -16,13 +43,15 @@ export default function ProjectsSection() {
     const visibleStart = startIndex + 1;
     const visibleEnd = Math.min(startIndex + PROJECTS_PER_PAGE, projectCount);
 
-    const showPreviousPage = () => {
-        setPageIndex((current) => (current === 0 ? pageCount - 1 : current - 1));
+    const movePage = (step: number) => {
+        setPage((current) => ({
+            pageIndex: (current.pageIndex + step + pageCount) % pageCount,
+            direction: step,
+            sequence: current.sequence + 1,
+        }));
     };
-
-    const showNextPage = () => {
-        setPageIndex((current) => (current + 1) % pageCount);
-    };
+    const showPreviousPage = () => movePage(-1);
+    const showNextPage = () => movePage(1);
 
     return (
         <section id="projects">
@@ -61,17 +90,12 @@ export default function ProjectsSection() {
                             <ChevronLeft className="size-4" aria-hidden />
                         </Button>
                     )}
-                    <div className="grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3 auto-rows-fr">
-                        {visibleProjects.map((project, id) => (
-                            <BlurFade
-                                key={id}
-                                delay={0}
-                                duration={0.08}
-                                yOffset={0}
-                                blur="0px"
-                                className="h-full"
-                            >
+                    <div className="-m-1 grid overflow-hidden p-1" aria-label="Project carousel">
+                        <AnimatePresence initial={false} custom={direction}>
+                            <ProjectPage key={sequence} direction={direction}>
+                                {visibleProjects.map((project) => (
                                 <ProjectCard
+                                    key={project.title}
                                     href={project.href || undefined}
                                     hrefPrivate={"hrefPrivate" in project ? project.hrefPrivate : undefined}
                                     title={project.title}
@@ -90,8 +114,9 @@ export default function ProjectsSection() {
                                     details={"details" in project ? project.details : undefined}
                                     links={project.links}
                                 />
-                            </BlurFade>
-                        ))}
+                                ))}
+                            </ProjectPage>
+                        </AnimatePresence>
                     </div>
                     {pageCount > 1 && (
                         <Button
@@ -118,7 +143,7 @@ export default function ProjectsSection() {
                         >
                             <ChevronLeft className="size-4" aria-hidden />
                         </Button>
-                        <div className="min-w-20 text-center text-xs tabular-nums text-muted-foreground">
+                        <div role="status" className="min-w-20 text-center text-xs tabular-nums text-muted-foreground">
                             {visibleStart}-{visibleEnd} of {projectCount}
                         </div>
                         <Button
@@ -134,7 +159,7 @@ export default function ProjectsSection() {
                     </div>
                 )}
                 {pageCount > 1 && (
-                    <div className="hidden text-center text-xs tabular-nums text-muted-foreground lg:block">
+                    <div role="status" className="hidden text-center text-xs tabular-nums text-muted-foreground lg:block">
                         {visibleStart}-{visibleEnd} of {projectCount}
                     </div>
                 )}

@@ -685,3 +685,34 @@
     @apply border-b-0;
   }
 }
+
+/* Keep layout and hit testing independent of the dock's animated width. */
+[data-dock] {
+  --dock-motion: 180ms cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+.dock-surface {
+  inset-inline: var(--dock-edge, 0px);
+  transition: left var(--dock-motion), right var(--dock-motion);
+}
+[data-dock] > [data-dock-item] {
+  translate: var(--dock-shift, 0px) 0;
+  transition: translate var(--dock-motion), background-color 150ms;
+}
+.dock-face {
+  transform: scale(var(--dock-scale, 1));
+  transition: transform var(--dock-motion), background-color 150ms, color 150ms;
+}
+.dock-label {
+  bottom: calc(100% + 10px + var(--dock-rise, 0px));
+  transition: bottom var(--dock-motion), opacity 90ms;
+}
+[data-dock-item]:has(:focus-visible) .dock-label,
+[data-dock-item]:focus-visible .dock-label,
+[data-dock-item]:hover .dock-label {
+  opacity: 1;
+  transition-delay: 0ms, 140ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-dock] { --dock-motion: 0ms linear; }
+  .dock-label { transition: none; }
+}
